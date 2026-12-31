@@ -77,11 +77,29 @@ def read_bar_fill_ratio(frame: np.ndarray, roi: ROIBox, hsv_range: HSVRange) -> 
     return float(filled_cols / roi.w)
 
 
+from pathlib import Path
+import shutil
+
+
+def _configure_tesseract() -> None:
+    if shutil.which("tesseract"):
+        return
+    for candidate in (
+        Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe"),
+        Path(r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"),
+        Path.home() / "AppData" / "Local" / "Programs" / "Tesseract-OCR" / "tesseract.exe",
+    ):
+        if candidate.exists():
+            pytesseract.pytesseract.tesseract_cmd = str(candidate)
+            return
+
+
 def ocr_name_crop(crop_bgr: np.ndarray, ocr_fn: Callable[[np.ndarray], str] | None = None) -> str:
     """Preprocess a small UI/nametag crop and extract single-line text."""
     if ocr_fn is not None:
         return ocr_fn(crop_bgr).strip()
 
+    _configure_tesseract()
     upscaled = cv.resize(crop_bgr, None, fx=3.0, fy=3.0, interpolation=cv.INTER_CUBIC)
     gray = cv.cvtColor(upscaled, cv.COLOR_BGR2GRAY)
     _, thresh = cv.threshold(gray, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU)

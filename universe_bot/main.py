@@ -38,7 +38,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.probe or args.save_debug:
             frame = client.capture_frame()
             hp = read_bar_fill_ratio(frame, cfg.player_hp_roi, cfg.player_hp_hsv)
-            target = detect_target_frame(frame, cfg.target_hp_roi, cfg.target_name_roi, cfg.target_hp_hsv)
+            ocr_warning = None
+            try:
+                target = detect_target_frame(frame, cfg.target_hp_roi, cfg.target_name_roi, cfg.target_hp_hsv)
+            except Exception as exc:
+                if "TesseractNotFoundError" in type(exc).__name__:
+                    ocr_warning = "Tesseract OCR not found (install via: winget install UB-Mannheim.TesseractOCR)"
+                    target = detect_target_frame(
+                        frame, cfg.target_hp_roi, cfg.target_name_roi, cfg.target_hp_hsv, ocr_fn=lambda _: "<no-tesseract>"
+                    )
+                else:
+                    raise
             reds = find_nametags(
                 frame, cfg.viewport_roi, cfg.red_mob_name_hsv, is_red=True, exclude_box=cfg.exclude_center_box
             )
@@ -49,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Player HP: {hp:.1%}")
             print(f"Target: present={target.present}, hp={target.hp_ratio:.1%}, name={target.name!r}")
             print(f"Nametags: {len(reds)} red, {len(normals)} normal")
+            if ocr_warning:
+                print(f"WARNING: {ocr_warning}")
             if args.save_debug:
                 overlay = draw_debug_overlay(frame, cfg, reds, normals)
                 cv.imwrite(args.save_debug, overlay)
