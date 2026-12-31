@@ -157,3 +157,42 @@ def find_nametags(
 
     candidates.sort(key=lambda c: (0 if c.is_red else 1, c.distance_to_center))
     return candidates
+
+
+def draw_debug_overlay(
+    frame: np.ndarray,
+    config,
+    reds: list[NametagCandidate],
+    normals: list[NametagCandidate],
+    grid_step: int = 100,
+) -> np.ndarray:
+    """Draw a 100px coordinate grid, configured ROIs, and detected nametags onto a copy of frame."""
+    out = frame.copy()
+    fh, fw = out.shape[:2]
+
+    # Coordinate grid
+    for x in range(grid_step, fw, grid_step):
+        cv.line(out, (x, 0), (x, fh), (60, 60, 60), 1)
+        cv.putText(out, str(x), (x + 2, 14), cv.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
+    for y in range(grid_step, fh, grid_step):
+        cv.line(out, (0, y), (fw, y), (60, 60, 60), 1)
+        cv.putText(out, str(y), (2, y - 3), cv.FONT_HERSHEY_SIMPLEX, 0.4, (200, 200, 200), 1)
+
+    roi_specs = [
+        ("viewport", config.viewport_roi, (255, 255, 0)),
+        ("exclude_center", config.exclude_center_box, (180, 180, 180)),
+        ("player_hp", config.player_hp_roi, (0, 255, 0)),
+        ("target_hp", config.target_hp_roi, (0, 255, 255)),
+        ("target_name", config.target_name_roi, (255, 0, 255)),
+    ]
+    for label, roi, color in roi_specs:
+        cv.rectangle(out, (roi.x, roi.y), (roi.x + roi.w, roi.y + roi.h), color, 2)
+        cv.putText(out, label, (roi.x, max(12, roi.y - 4)), cv.FONT_HERSHEY_SIMPLEX, 0.45, color, 1)
+
+    for c in reds:
+        cv.rectangle(out, (c.x, c.y), (c.x + c.w, c.y + c.h), (0, 0, 255), 2)
+    for c in normals:
+        cv.rectangle(out, (c.x, c.y), (c.x + c.w, c.y + c.h), (0, 165, 255), 2)
+
+    return out
+

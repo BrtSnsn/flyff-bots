@@ -4,10 +4,12 @@ import argparse
 import logging
 import sys
 
+import cv2 as cv
+
 from universe_bot.bot import BowJesterBot
 from universe_bot.cdp_client import CDPClient, discover_tab_ws_url
 from universe_bot.config import BotConfig
-from universe_bot.vision import detect_target_frame, find_nametags, read_bar_fill_ratio
+from universe_bot.vision import detect_target_frame, draw_debug_overlay, find_nametags, read_bar_fill_ratio
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,6 +20,13 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Capture one frame from Chrome, print detected HP/target/nametags, and exit without clicking.",
     )
+    parser.add_argument(
+        "--save-debug",
+        nargs="?",
+        const="probe_debug.png",
+        default=None,
+        help="Save debug overlay image with 100px grid, ROIs, and detected nametags (default: probe_debug.png).",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -26,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
     client = CDPClient(ws_url)
 
     try:
-        if args.probe:
+        if args.probe or args.save_debug:
             frame = client.capture_frame()
             hp = read_bar_fill_ratio(frame, cfg.player_hp_roi, cfg.player_hp_hsv)
             target = detect_target_frame(frame, cfg.target_hp_roi, cfg.target_name_roi, cfg.target_hp_hsv)
@@ -40,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Player HP: {hp:.1%}")
             print(f"Target: present={target.present}, hp={target.hp_ratio:.1%}, name={target.name!r}")
             print(f"Nametags: {len(reds)} red, {len(normals)} normal")
+            if args.save_debug:
+                overlay = draw_debug_overlay(frame, cfg, reds, normals)
+                cv.imwrite(args.save_debug, overlay)
+                print(f"Saved debug overlay to {args.save_debug}")
             return 0
 
         bot = BowJesterBot(cfg, client)

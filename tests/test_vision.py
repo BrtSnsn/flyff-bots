@@ -109,3 +109,17 @@ def test_find_nametags_on_real_flyff_screenshot():
     # Should detect the "Aibatt" nameplate in the upper-right quadrant and ignore ground sparkles
     assert len(cands) >= 1
     assert any(c.x > 130 and c.y < 70 for c in cands)
+
+
+def test_draw_debug_overlay():
+    from universe_bot.config import BotConfig
+    from universe_bot.vision import NametagCandidate, draw_debug_overlay
+
+    cfg = BotConfig()
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    reds = [NametagCandidate(100, 100, 50, 15, is_red=True, distance_to_center=100.0)]
+    normals = [NametagCandidate(200, 200, 50, 15, is_red=False, distance_to_center=200.0)]
+    overlay = draw_debug_overlay(frame, cfg, reds, normals)
+    assert overlay.shape == frame.shape
+    assert overlay.sum() > 0
+
