@@ -22,8 +22,12 @@ def test_roibox_validation_and_crop():
 
 
 def test_hsv_range_validation():
+    # Hue wrap-around (low H > high H) is valid for red
+    red = HSVRange((165, 100, 100), (12, 255, 255))
+    assert red.low[0] == 165
+    # S or V low > high must still raise
     with pytest.raises(ValueError):
-        HSVRange((10, 0, 0), (5, 255, 255))
+        HSVRange((0, 200, 0), (10, 100, 255))
 
 
 def test_bot_config_fail_closed_requires_allowlist():

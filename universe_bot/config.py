@@ -30,7 +30,9 @@ class ROIBox:
 
 @dataclass(frozen=True)
 class HSVRange:
-    """Inclusive OpenCV HSV range: H in [0,179], S in [0,255], V in [0,255]."""
+    """Inclusive OpenCV HSV range: H in [0,179], S in [0,255], V in [0,255].
+    Supports hue wrap-around when low[0] > high[0] (e.g. red: low=(165,100,100), high=(12,255,255)).
+    """
 
     low: tuple[int, int, int]
     high: tuple[int, int, int]
@@ -38,9 +40,8 @@ class HSVRange:
     def __post_init__(self) -> None:
         if len(self.low) != 3 or len(self.high) != 3:
             raise ValueError("HSVRange low/high must be 3-tuples")
-        for l_val, h_val in zip(self.low, self.high):
-            if l_val > h_val:
-                raise ValueError(f"HSVRange low {self.low} exceeds high {self.high}")
+        if self.low[1] > self.high[1] or self.low[2] > self.high[2]:
+            raise ValueError(f"HSVRange S/V low {self.low} exceeds high {self.high}")
 
 
 @dataclass(frozen=True)
@@ -68,9 +69,9 @@ class BotConfig:
     exclude_center_box: ROIBox = field(default_factory=lambda: ROIBox(590, 280, 100, 70))
 
     # Color ranges (HSV)
-    player_hp_hsv: HSVRange = field(default_factory=lambda: HSVRange((0, 120, 120), (12, 255, 255)))
-    target_hp_hsv: HSVRange = field(default_factory=lambda: HSVRange((0, 120, 120), (12, 255, 255)))
-    red_mob_name_hsv: HSVRange = field(default_factory=lambda: HSVRange((0, 140, 140), (10, 255, 255)))
+    player_hp_hsv: HSVRange = field(default_factory=lambda: HSVRange((165, 100, 100), (12, 255, 255)))
+    target_hp_hsv: HSVRange = field(default_factory=lambda: HSVRange((165, 100, 100), (12, 255, 255)))
+    red_mob_name_hsv: HSVRange = field(default_factory=lambda: HSVRange((165, 140, 140), (10, 255, 255)))
     normal_mob_name_hsv: HSVRange = field(default_factory=lambda: HSVRange((18, 35, 175), (38, 150, 255)))
 
     # Combat & fail-closed guards

@@ -58,13 +58,22 @@ def is_allowed_target(ocr_name: str, allowlist: tuple[str, ...], cutoff: float =
     return False
 
 
+def _in_hsv_range(hsv: np.ndarray, hsv_range: HSVRange) -> np.ndarray:
+    low, high = hsv_range.low, hsv_range.high
+    if low[0] <= high[0]:
+        return cv.inRange(hsv, np.array(low, dtype=np.uint8), np.array(high, dtype=np.uint8))
+    m1 = cv.inRange(hsv, np.array((0, low[1], low[2]), dtype=np.uint8), np.array(high, dtype=np.uint8))
+    m2 = cv.inRange(hsv, np.array(low, dtype=np.uint8), np.array((179, high[1], high[2]), dtype=np.uint8))
+    return cv.bitwise_or(m1, m2)
+
+
 def read_bar_fill_ratio(frame: np.ndarray, roi: ROIBox, hsv_range: HSVRange) -> float:
     """Return horizontal fill ratio [0.0, 1.0] for a UI bar ROI."""
     crop = roi.crop(frame)
     hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
-    mask = cv.inRange(hsv, np.array(hsv_range.low, dtype=np.uint8), np.array(hsv_range.high, dtype=np.uint8))
+    mask = _in_hsv_range(hsv, hsv_range)
     col_coverage = (mask > 0).mean(axis=0)
-    filled_cols = int((col_coverage >= 0.4).sum())
+    filled_cols = int((col_coverage >= 0.2).sum())
     return float(filled_cols / roi.w)
 
 
@@ -113,7 +122,7 @@ def find_nametags(
     crop = viewport_roi.crop(frame)
     hsv = cv.cvtColor(crop, cv.COLOR_BGR2HSV)
 
-    text_mask = cv.inRange(hsv, np.array(text_hsv.low, dtype=np.uint8), np.array(text_hsv.high, dtype=np.uint8))
+    text_mask = _in_hsv_range(hsv, text_hsv)
     dark_mask = ((hsv[:, :, 2] <= outline_max_v).astype(np.uint8)) * 255
     near_dark = cv.dilate(dark_mask, np.ones((3, 3), dtype=np.uint8), iterations=1)
     outlined_text = cv.bitwise_and(text_mask, near_dark)

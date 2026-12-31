@@ -1,0 +1,31 @@
+{
+  "cdp_host": "127.0.0.1",
+  "cdp_port": 9222,
+  "tab_url_substring": "universe.flyff.com",
+  "allowed_mob_names": ["Small Aibatt", "Aibatt"],
+  "allowlist_fuzzy_cutoff": 0.82,
+  "player_hp_roi": {"x": 139, "y": 44, "w": 127, "h": 12},
+  "target_hp_roi": {"x": 556, "y": 40, "w": 162, "h": 14},
+  "target_name_roi": {"x": 550, "y": 14, "w": 180, "h": 22},
+  "viewport_roi": {"x": 20, "y": 140, "w": 990, "h": 1000},
+  "exclude_center_box": {"x": 565, "y": 645, "w": 120, "h": 55},
+  "player_hp_hsv": {"low": [165, 100, 100], "high": [12, 255, 255]},
+  "target_hp_hsv": {"low": [165, 100, 100], "high": [12, 255, 255]},
+  "red_mob_name_hsv": {"low": [165, 140, 140], "high": [10, 255, 255]},
+  "normal_mob_name_hsv": {"low": [18, 35, 175], "high": [38, 150, 255]},
+  "hotkeys": {
+    "attack_key": "1",
+    "skill_keys": ["2"],
+    "heal_key": "3",
+    "loot_key": " ",
+    "clear_target_key": "x"
+  },
+  "heal_below_hp_ratio": 0.65,
+  "click_y_offsets": [35, 65, 95],
+  "fight_stall_timeout_sec": 3.5,
+  "fight_max_sec": 12.0,
+  "skill_cooldown_sec": 1.2,
+  "poll_interval_sec": 0.15,
+  "max_consecutive_failures": 5,
+  "loot_after_kill": true
+}
